@@ -18,6 +18,8 @@ class Deal{
         this.vulnerability=data?.vulnerability; 
         this.w_leads=data?.w_leads || [];
         this.e_leads=data?.e_leads || [];
+        this.w_discards=data?.w_discards || [];
+        this.e_discards=data?.e_discards || [];
         this.eastPartnerLeadSuit=data?.eastPartnerLeadSuit || "";
         this.westPartnerLeadSuit=data?.westPartnerLeadSuit || "";
         this.west_leadto_return= data?.west_leadto_return || "";

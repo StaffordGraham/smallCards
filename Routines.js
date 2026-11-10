@@ -12,10 +12,8 @@ if (true==false){properFollow}
 if (true==false){interesection}
 if (true==false){noRevoke}
 if (true ==false)[suitFromCardNumber]
-if (true==false){areWeWinning}
 if (true ==false){ImVoid}
 if (true==false){shouldITrump}
-if (true==false){whichTrump}
 if (true==false) showBackCard
 if (true==false){scoopTrick}
 if (true==false){nextCard}
@@ -187,25 +185,6 @@ function tabledCardsRemove(){
 }
 
 
-function whichTrump(Player,trump)
-{
-	
-	if (flag==true)
-	{flag=flag}
-	
-	var Answer=100
-	var nowTp = Tricks[Tricks.length-1].toPlay;
-	 if (nowTp==3)
-	 	{
-			Answer = lowestWinner(Player,trump)
-		}
-		else
-		{
-			Answer=highestWinner(Player,trump)
-		}
-		return Answer
-
-}
 function nextCard(){
 	if (flag==true){
 		flag=flag
@@ -600,16 +579,24 @@ if (index !==-1){
 		
 		if (noClicking==true)
 		{return}
-	 		
-	 if(Tricks[Tricks.length-1].cardArray.length ==0)
-	 {
-		trk=Tricks[Tricks.length-1]
-		Tricks[Tricks.length-1].leadSuit = cd.suit;
-		Tricks[Tricks.length-1].leadSuitNumber = cd.suitNumber;
-	 }
-		
+
 		holderNumber = +holderNumber;
 		cardNumber= +cardNumber;
+		// Nothing changes unless the play is valid: the trick decides (Trick.rejectPlay).
+		// The lead suit is set by Trick.addCard once the card is accepted.
+		if (!Tricks.length) {return}
+		const refused = Tricks[Tricks.length-1].rejectPlay(cardNumber, holderNumber, Tricks)
+		if (refused){
+			if (!forced && !autoPlay && holderNumber%2==0){
+				showToast(refused)
+			} else {
+				console.warn("playCard refused", cardNumber, holderNumber, refused)
+			}
+			return
+		}
+		if (!Players[holderNumber].Suits.flat().map(Number).includes(cardNumber)){
+			return   // not a card this player holds
+		}
 		var last = Tricks.length-1;
 		var testNumber = Tricks[last].toPlay;
 		
@@ -636,7 +623,12 @@ if (index !==-1){
 		}
 	 }
 	 let crd=new Card(cardNumber,holderNumber)
-	 Tricks[Tricks.length-1].addCard(crd);
+	 if (!Tricks[Tricks.length-1].addCard(crd)){
+		return
+	 }
+	 if (Tricks[Tricks.length-1].cardArray.length == 1){
+		logLeadForPartner(holderNumber, crd.suit)   // partner notes the suit led
+	 }
 	 // No Back or Next while the card is moving: either one mid-move upsets the hands
 	 disableTrickButtons()
 

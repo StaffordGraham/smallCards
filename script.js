@@ -199,6 +199,11 @@ crds.forEach(crd=>{
   if ((dealLeads[crd.holderNumber] || []).includes(x)){
     Players[crd.holderNumber].leads.unshift(x)
   }
+  // planned discards (w_discards / e_discards) come back the same way
+  const dealDiscards = { 1: theDeal.w_discards || [], 3: theDeal.e_discards || [] }
+  if ((dealDiscards[crd.holderNumber] || []).includes(x)){
+    Players[crd.holderNumber].discards.unshift(x)
+  }
 
 })
 
@@ -215,6 +220,7 @@ Players[1].displayHand()
 Players[2].displayHand()
 Players[3].displayHand()
 Tricks.pop()
+relogPartnerLeads()   // a lead in the trick taken back is no longer known to partner
 TL =Tricks.length
 let leader = 0 
 if (TL==0) {
@@ -419,6 +425,7 @@ function startPlay(){
   b=Players[1].leads
 
   Tricks.length=0
+  Players.forEach(p => { p.partnerLeadSuit = "" })   // a fresh start: no leads logged yet
   cn =Players[1].leads.shift();
   a=Deals[dls].w_leads
    b=Players[1].leads
@@ -708,6 +715,7 @@ function load_DealFromLibrary(dealIndex){
         if (player.leads) {
             player.leads = [];
         }
+        player.partnerLeadSuit = "";
     }
 
           }
@@ -1109,6 +1117,8 @@ if (flag){
           }
          Players[1].leads=deal.w_leads.slice()
          Players[3].leads=deal.e_leads.slice()
+         Players[1].discards=(deal.w_discards || []).slice()
+         Players[3].discards=(deal.e_discards || []).slice()
          letnorthCards=Players[2].fullHand
          Players[0].autoList=deal.southAuto;
          Players[1].autoList=deal.westAuto;

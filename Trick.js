@@ -4,6 +4,17 @@
 //reRank Line 79
 if(true==false){rankCardAndPlayer}
 
+// A trick's state comes only from how many cards it holds, so it can never disagree with them.
+// Card plays are accepted only while it is waiting for a card; at TRICK_COMPLETE nothing more
+// can be added until the trick is collected and a new Trick starts.
+const TRICK_STATES = ["WAITING_FOR_LEAD", "WAITING_FOR_SECOND_HAND", "WAITING_FOR_THIRD_HAND",
+	"WAITING_FOR_FOURTH_HAND", "TRICK_COMPLETE"]
+const PLAY_REJECTED = {
+	complete: "Invalid play. The current trick is already complete.",
+	played: "Invalid play. This card has already been played.",
+	twice: "Invalid play. That player has already played to this trick.",
+}
+
 
 class Trick{///start Trick class
 	
@@ -39,7 +50,34 @@ class Trick{///start Trick class
 		trickCollected=false
 
 		} // end of constructor
-		
+
+state(){
+	return TRICK_STATES[Math.min(this.cardArray.length, 4)]
+}
+
+isComplete(){
+	return this.cardArray.length >= 4
+}
+
+// Why cardNumber may not be added by holderNumber, or "" if it may.
+// allTricks (normally Tricks) is used to find cards played in earlier tricks.
+// Turn order and following suit are checked separately by playCard, as before.
+rejectPlay(cardNumber, holderNumber, allTricks){
+	cardNumber = Number(cardNumber)
+	holderNumber = Number(holderNumber)
+	if (this.isComplete()){
+		return PLAY_REJECTED.complete
+	}
+	const tricks = Array.isArray(allTricks) ? allTricks : [this]
+	if (tricks.concat([this]).some(t => t.cardArray.some(c => Number(c.cardNumber) === cardNumber))){
+		return PLAY_REJECTED.played
+	}
+	if (this.cardArray.some(c => Number(c.holderNumber) === holderNumber)){
+		return PLAY_REJECTED.twice
+	}
+	return ""
+}
+
 
 
 turnToPlay(tp){//start turn to play
@@ -73,7 +111,13 @@ addCard(crd){//start addCard
 	if (flag==true){
 		flag=flag
 	}
-	
+	// The last line of defence: an invalid card is refused and the trick is left exactly as it was.
+	const refused = this.rejectPlay(crd.cardNumber, crd.holderNumber, typeof Tricks !== "undefined" ? Tricks : null)
+	if (refused){
+		console.warn("Trick.addCard refused", crd.cardNumber, crd.holderNumber, refused)
+		return false
+	}
+
 	let trumpSuitNumber = this.trumpSuit
 	let suitList = ['S','H','D','C']
 	let suitNumber = crd.suitNumber
@@ -157,7 +201,8 @@ this.winningCardNumber = this.cardArray[0].cardNumber
 let name = this.cardArray[0].name
 
 this.toPlay +=1;
-this.toPlay = this.toPlay%4;	
+this.toPlay = this.toPlay%4;
+return true
 
 
 

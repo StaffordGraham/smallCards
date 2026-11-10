@@ -6,7 +6,9 @@
 //   - asks ConstructInstruct for the deal (GET /playtest/state) every second, and
 //     starts again whenever a changed deal arrives;
 //   - shows a small bar with Restart and Show All Hands;
-//   - when a hand is finished, reports every trick back (POST /playtest/result).
+//   - when a hand is finished, reports every trick back (POST /playtest/result);
+//   - tells ConstructInstruct when the window closes (POST /playtest/closed), so it need not
+//     guess from the polls stopping (a browser slows them in a hidden window).
 // Without ?playtest=1 nothing here does anything, so normal use is unchanged.
 
 const PLAY_TEST = new URLSearchParams(location.search).has("playtest")
@@ -26,6 +28,7 @@ function startPlayTest(){
   buildPlayTestBar()
   pollPlayTest()
   setInterval(pollPlayTest, PLAY_TEST_POLL_MS)
+  window.addEventListener("pagehide", () => navigator.sendBeacon("/playtest/closed"))
 }
 
 function buildPlayTestBar(){
