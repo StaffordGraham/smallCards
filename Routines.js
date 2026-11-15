@@ -75,21 +75,32 @@ function logNorthHand() {
 
 	}
 
+// Card sizes and positions for the whole table: gameLayout() in Player.js
 function  computeLayoutMetrics() {
-	const imageContainer=document.getElementById("imageContainer")
+	return gameLayout()
+}
 
-	const rect = imageContainer.getBoundingClientRect();
-	const cardWidth = Math.max(60,rect.width * .07 );
-	const cardHeight = cardWidth * 1.4; // preserves aspect ratio
-	const overlap = cardWidth * 0.3; // 30% overlap for fans
-	const topMargin = cardHeight * 0.1;
-	const bottomMargin = cardHeight * 0.1;
-	const northOffset = cardHeight * 0.05
-	const southOffset = cardHeight * 0.05
-	
-	return { rect, cardWidth, cardHeight, overlap, topMargin, bottomMargin, northOffset, southOffset };
+// ---- Whose turn: the hand to play from, and which of its cards may be played ----------------
+// North and South are played by clicking. When it is their turn every card that may be played
+// is outlined and the rest are dimmed (they must follow suit when they can).
+function markPlayableCards(holderNumber){
+	clearPlayableMarks()
+	const trick = Tricks[Tricks.length - 1]
+	if (!trick || trick.cardArray.length >= 4){ return }
+	const mustFollow = trick.cardArray.length > 0 && !voidInSuit(trick.leadSuitNumber, holderNumber)
+	document.querySelectorAll(`.playerCard[holderNumber="${holderNumber}"]:not(.tabledCard)`).forEach(el => {
+		const suit = Math.floor(Number(el.getAttribute("cardNumber")) / 13)
+		const ok = !mustFollow || suit === Number(trick.leadSuitNumber)
+		el.classList.add(ok ? "playable" : "not-playable")
+	})
+}
 
-	 }
+function clearPlayableMarks(){
+	document.querySelectorAll(".playable, .not-playable").forEach(el => {
+		el.classList.remove("playable")
+		el.classList.remove("not-playable")
+	})
+}
 
 function selectLead(player) {
   if (flag == true) {
@@ -205,6 +216,7 @@ hn=nowTp
 					if (!autoPlay){
 						South.canclick=true
 						North.canclick=false
+						markPlayableCards(0)
 						return
 					}else {
 						South.canclick=false;
@@ -229,6 +241,7 @@ hn=nowTp
 				if (!autoPlay){
 						South.canclick=false
 						North.canclick=true
+						markPlayableCards(2)
 						return
 				} else{
 						trkNum=Tricks.length
@@ -629,6 +642,7 @@ if (index !==-1){
 	 if (Tricks[Tricks.length-1].cardArray.length == 1){
 		logLeadForPartner(holderNumber, crd.suit)   // partner notes the suit led
 	 }
+	 clearPlayableMarks()   // the card is played: no hand is waiting to be clicked
 	 // No Back or Next while the card is moving: either one mid-move upsets the hands
 	 disableTrickButtons()
 
@@ -879,7 +893,7 @@ async function  handOver(){
 	handOverGuard=true
 	let winningPlayer=Tricks[Tricks.length-1].winningPlayer
       Scores[Scores.length-1].scoreTrick(winningPlayer)
-      document.getElementById('nsTricks').innerText="Tricks: " + Scores[Scores.length-1].northSouthTricks;
+      if (typeof postTrickScore === "function"){ postTrickScore() }   // the HUD trick counts (script.js)
 
 	const theScore=Scores[Scores.length-1]
 	const nstrics=Scores[Scores.length-1].north_southTricks
@@ -943,15 +957,16 @@ function defenderCardonTable(metrics,cardNumber,holderNumber){
     // Defender starting positions
     let left, top;
 
+    // from the defender's side of the table (gameLayout() in Player.js)
     if (holderNumber === 1) { 
         // West
-        left = metrics.rect.width * 0.05;
-        top  = (metrics.rect.height / 2) - (cardHeight / 2);    } 
+        left = metrics.gutter;
+    } 
 		else if (holderNumber === 3) { 
         // East
-        left = metrics.rect.width * 0.90 - cardWidth;
-        top  = metrics.rect.height * 0.40;
+        left = metrics.W - metrics.gutter - cardWidth;
     }
+    top = metrics.centreY - cardHeight / 2;
 
     div.style.left = left + "px";
     div.style.top  = top  + "px";
@@ -1003,27 +1018,25 @@ function calcCentrePositions(holderNumber) {
         return { left: 0, top: 0 };
     }
 
-    const rect = container.getBoundingClientRect();
+    // The trick sits in the middle of the table, between the four hands. A tabled card keeps
+    // its hand size and is drawn at `scale` (moveCardToCentre), so place its centre.
+    const m = gameLayout();
+    const tw = m.cardWidth * m.trickScale;
+    const th = m.cardHeight * m.trickScale;
 
-    const centreX = rect.width / 2;
-    const centreY = rect.height / 2;
-
-    // Approximate card size from your CSS: width: 12vw; height: 18vw
-    const cardWidth  = rect.width * 0.12;
-    const cardHeight = rect.width * 0.18;
-
-    const offsets = {
-        2: { dx: -cardWidth * 0.5, dy: -cardHeight * 1.0 }, // North
-        3: { dx:  cardWidth * 0.5, dy: -cardHeight * 0.5 }, // East
-        0: { dx: -cardWidth * 0.5, dy:  cardHeight * 0.2 }, // South
-        1: { dx: -cardWidth * 1.0, dy: -cardHeight * 0.5 }  // West
+    const centres = {
+        2: { dx: 0,          dy: -th * 0.55 }, // North
+        3: { dx:  tw * 0.95, dy: 0 },          // East
+        0: { dx: 0,          dy:  th * 0.55 }, // South
+        1: { dx: -tw * 0.95, dy: 0 }           // West
     };
 
-    const o = offsets[holderNumber] || { dx: 0, dy: 0 };
+    const o = centres[holderNumber] || { dx: 0, dy: 0 };
 
     return {
-        left: centreX + o.dx,
-        top:  centreY + o.dy
+        left: m.centreX + o.dx - m.cardWidth / 2,
+        top:  m.centreY + o.dy - m.cardHeight / 2,
+        scale: m.trickScale
     };
 }
 
@@ -1090,7 +1103,7 @@ function moveCardToCentre(pos, cardNumber, holderNumber) {
 
             card.style.left = pos.left + "px";
             card.style.top  = pos.top  + "px";	
-            card.style.transform = "scale(0.75)";
+            card.style.transform = `scale(${pos.scale || 0.75})`;
 
 
         });
@@ -1126,14 +1139,15 @@ function moveCardToCentre(pos, cardNumber, holderNumber) {
 		}
 	 const { rect } = metrics;
 
+	// towards the winners' corner, level with the trick
 	const rightCorner = {
-        left: rect.width - 120,
-        top: rect.height - 120
+        left: metrics.W - metrics.gutter - metrics.cardWidth,
+        top: metrics.centreY - metrics.cardHeight / 2
     };
 
     const leftCorner = {
-        left: 20,
-        top: rect.height - 120
+        left: metrics.gutter,
+        top: metrics.centreY - metrics.cardHeight / 2
     };
 
 
@@ -1157,6 +1171,7 @@ function moveCardToCentre(pos, cardNumber, holderNumber) {
 	safeSetTimeout(() => {
     document.querySelectorAll(".collectedCard").forEach(img => img.remove());
 }, 100); // match your animation duration
+	arrangeAllHands(metrics)   // close up the gaps the trick left in the hands (Player.js)
 if (restoringTrick==false){
 	newContinuePlay()
 }

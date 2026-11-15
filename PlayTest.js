@@ -106,6 +106,12 @@ function redisplayHands(){
     player.suitsIntoHand()      // fullHand is not updated as cards are played; the suits are
     player.displayHand()
   })
+  relayoutTable()               // the trick moves over when East-West take more room (script.js)
+  // the new card elements need the "your turn" marks again
+  const trick = Tricks[Tricks.length - 1]
+  if (trick && !autoPlay && trick.toPlay % 2 === 0 && trick.cardArray.length < 4){
+    markPlayableCards(trick.toPlay)
+  }
 }
 
 // Called by handOver() (Routines.js) when the 13th trick has been played

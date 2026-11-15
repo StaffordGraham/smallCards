@@ -230,6 +230,37 @@ function isNorthSouthHonour(){
 }
 
 
+// Every card already played in the deal, the current trick included.
+function playedCardNumbers(){
+  return Tricks.flatMap(t => t.cardArray.map(c => Number(c.cardNumber)))
+}
+
+// Third hand high: the highest of `cards` (all in suit SN), stepping down to the lowest card
+// that is equal to it - touching in the hand, or with only played cards in between.
+// A-K-3 plays the K; A-Q-3 plays the A, unless the K has gone, when the Q does the same job.
+function lowestOfTopSequence(cards, SN){
+  const mine = new Set(cards)
+  const gone = new Set(playedCardNumbers())
+  let pick = Math.max(...cards)
+  for (let c = pick - 1; c >= SN * 13; c--){
+    if (mine.has(c)){ pick = c }
+    else if (!gone.has(c)){ break }
+  }
+  return pick
+}
+
+// True when partner's winning card cannot be beaten by any card still unseen: every higher
+// card in the suit is in this player's hand, in dummy's hand, or already played.
+function partnerCardIsMaster(PN, win){
+  const SN = win.suitNumber
+  const seen = new Set([...playedCardNumbers(), ...Players[PN].Suits[SN].map(Number),
+    ...Players[2].Suits[SN].map(Number)])
+  for (let c = win.cardNumber + 1; c < SN * 13 + 13; c++){
+    if (!seen.has(c)){ return false }
+  }
+  return true
+}
+
 function followSuit(PN){
   if (flag==true){
       flag=flag
@@ -247,7 +278,6 @@ function followSuit(PN){
   let honour=isNorthSouthHonour()
   let weWin=isPartnerWinning()
 
-  let highest=Math.max(...cardNumberList)
   let lowest=Math.min(...cardNumberList)
   let lowestWinner=winners.length ? Math.min(...winners) : lowest
   let cn=lowest
@@ -274,8 +304,16 @@ function followSuit(PN){
           }
         }
       }
-      else if (winners.length && !weWin){
-        cn=highest                           // third hand high: the last player's cards are hidden
+      else if (winners.length){
+        // Third hand high: declarer plays last and its cards are hidden, so a low card of
+        // partner's is not left to ride just because it is winning for the moment. The only
+        // time third hand plays low is when partner's card is an honour (J or higher, which
+        // promises its own sequence) or cannot be beaten by any card still unseen.
+        const win=currentWinningCard()
+        const partnerHolds=weWin && (win.rank >= 9 || partnerCardIsMaster(PN, win))
+        if (!partnerHolds){
+          cn=lowestOfTopSequence(winners, SN)  // high, but the lowest of equals (K from A-K)
+        }
       }
       break
     case 3:                                  // fourth hand: win as cheaply as possible

@@ -1,0 +1,3 @@
+# Netlify: re-check deal libraries on every load, so a newly deployed library appears at once
+/libraries/*
+  Cache-Control: no-cache

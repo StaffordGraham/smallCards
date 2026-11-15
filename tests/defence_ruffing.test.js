@@ -127,8 +127,8 @@ test("fourth hand wins as cheaply as it can when no trump is down", () => {
 	assert.equal(defenderPlays("S", { [EAST]: "♥K ♥T ♥3" }, [[SOUTH, "♥2"], [WEST, "♥5"], [NORTH, "♥9"]]), "♥T")
 })
 
-test("third hand plays high when that can win", () => {
-	assert.equal(defenderPlays("S", { [EAST]: "♥A ♥K ♥3" }, [[WEST, "♥2"], [NORTH, "♥9"]]), "♥A")
+test("third hand plays high when that can win: the lower of touching honours (K from A-K)", () => {
+	assert.equal(defenderPlays("S", { [EAST]: "♥A ♥K ♥3" }, [[WEST, "♥2"], [NORTH, "♥9"]]), "♥K")
 })
 
 test("fourth hand does not overtake a partner who is winning", () => {

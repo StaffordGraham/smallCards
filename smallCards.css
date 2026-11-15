@@ -2,28 +2,34 @@
 
 
 
+/* A playing card. Its size and position are set by gameLayout() (Player.js) from the window
+   size; the corner rank and suit scale with the card's own width (cqw). */
 .card {
-    width: 16vw;
+    width: 16vw;               /* replaced by the layout */
     height: 24vw;
+    box-sizing: border-box;
     background: white;
-    border-radius: 8px;
-    border: 1px solid #ccc;
-    border-radius: 1.2vw;
-   position: absolute;   /* required */
-    margin: 0;   
+    border: 1px solid #b9b9b9;
+    border-radius: 7%/5%;      /* the same rounding at every card size */
+    position: absolute;        /* required */
+    margin: 0;
     transform: none;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.35), 0 0 0 0.5px rgba(0,0,0,0.15);
     font-size: 3vw;
     container-type: inline-size;   /* corner letters below are sized from this card's width */
-  font-family: "Apple Symbols", "Segoe UI Symbol", "Arial Unicode MS", sans-serif;    font-weight: 700;
-
+    font-family: "Segoe UI Symbol", "Apple Symbols", "Arial Unicode MS", system-ui, sans-serif;
+    font-weight: 700;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
 }
 
 
 
 .cardBack {
-    width: 12vw;
+    width: 12vw;               /* replaced by the layout */
     height: 18vw;
+    box-sizing: border-box;
     position: absolute;
     border-radius: 6px;
 
@@ -51,11 +57,12 @@
   top: 0;
     left: 0;
     font-size: 2em;            /* browsers without container units */
-    font-size: 28cqw;          /* fits the strip an overlapped card shows */
+    font-size: 33cqw;          /* fits the strip an overlapped card shows */
     font-weight: bold;
     line-height: 0.95;
-    letter-spacing: -0.08em;   /* keeps "10" inside the strip */
-    padding: 0.1em;
+    letter-spacing: -0.04em;   /* ranks are one character: T for ten */
+    text-align: center;
+    padding: 0.08em 0.1em;
 }
 
 /* Bottom-right corner */
@@ -66,29 +73,52 @@
     bottom: 0;
     right: 0;
     font-size: 2em;            /* browsers without container units */
-    font-size: 28cqw;          /* fits the strip an overlapped card shows */
+    font-size: 33cqw;          /* fits the strip an overlapped card shows */
     font-weight: bold;
     line-height: 0.95;
-    letter-spacing: -0.08em;   /* keeps "10" inside the strip */
+    letter-spacing: -0.04em;   /* ranks are one character: T for ten */
+    text-align: center;
     transform: rotate(180deg);
-    padding: 0.1em;
+    padding: 0.08em 0.1em;
 }
 
 /* /* New suit colours */
 .card[data-suit="♠"] { color: #274C77; }   /* Spades = blue */
-.card[data-suit="♥"] { color: red; }    /* Hearts = red */
-.card[data-suit="♦"] { color: green; }  /* Diamonds = green */
-.card[data-suit="♣"] { color: black; }  /* Clubs = black */
+.card[data-suit="♥"] { color: #d0021b; }  /* Hearts = red (darker red reads better on white) */
+.card[data-suit="♦"] { color: #0b7a34; }  /* Diamonds = green */
+.card[data-suit="♣"] { color: #111; }     /* Clubs = black */
+
+/* Cards in North's and South's hands are played by tapping them */
+.playerCard {
+    cursor: pointer;
+    touch-action: manipulation;          /* no double-tap zoom delay on phones */
+    transition: left 0.25s ease, top 0.25s ease, translate 0.15s ease, filter 0.15s ease;
+}
+
+/* Your turn: the cards that may be played are outlined in gold, the rest dimmed (Routines.js) */
+.playerCard.playable {
+    border-color: #e8b931;
+    box-shadow: 0 0 0 2px #e8b931, 0 2px 6px rgba(0,0,0,0.45);
+}
+.playerCard.not-playable {
+    filter: brightness(0.8) saturate(0.7);   /* still easy to read: it is your hand */
+    cursor: default;
+}
+@media (hover: hover) {
+    .playerCard.playable:hover { translate: 0 -8px; }
+}
+.playerCard.playable:active { translate: 0 -4px; }
 
 
 body{
 	margin: 0;
 	padding: 0;
-  height: 100vh;
+  height: 100%;
 	background-color: #0D5F37    ;
+	background-image: radial-gradient(ellipse at 50% 45%, #13703f 0%, #0D5F37 55%, #0a4d2c 100%);
 	position: relative;
-  border-radius: 4px;
   box-sizing: border-box;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
 .tabledCard{ 
@@ -99,14 +129,62 @@ body{
 
 
 
+/* ---- The bar across the top of the table: contract, tricks, Back and Next -------------- */
+#gameHud {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1500;               /* above the cards, below the overlays */
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 4px max(8px, env(safe-area-inset-right)) 4px max(8px, env(safe-area-inset-left));
+  padding-top: max(4px, env(safe-area-inset-top));
+  background: rgba(0, 0, 0, 0.28);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.hud-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.hud-chip:empty { display: none; }
+
+/* The contract: white, so the suit symbol keeps its colour */
+.hud-contract {
+  background: #fff;
+  color: #111;
+  font-size: 1.1rem;
+  font-family: "Segoe UI Symbol", "Apple Symbols", system-ui, sans-serif;
+}
+
+.hud-tricks {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* Back and Next: on the table, centred between the trick and South's hand. Their height (top)
+   is set by placeTrickControls() in Player.js, which keeps a strip free for them. */
 #trickControls {
- position: fixed;
-    top: 70vh;                 /* 70% down the screen */
-    left: 50%;                 /* centre horizontally */
+    position: absolute;
+    top: 60%;                  /* replaced by the layout */
+    left: 50%;
     transform: translateX(-50%);
+    z-index: 1400;             /* above the cards, below the top bar and the overlays */
     display: flex;             /* place buttons side by side */
-    gap: 8vw;                  /* responsive spacing */
-    z-index: 1500;     
+    gap: 12px;
+    transition: opacity 0.15s ease;
   }
 #trickControls.hidden {
   display: none;
@@ -115,20 +193,31 @@ body{
 
 
 
+/* Felt-coloured pills that belong to the table, not a toolbar */
 .trickBtn{
-padding: 2px 4px;
-    font-size: 1rem;
-    border-radius: 6px;
-    border: 1px solid #ccc;
-    background: #f7f7f7;
-    color: #222;
+    box-sizing: border-box;
+    min-width: 88px;
+    height: 44px;              /* LAYOUT.controlsHeight in Player.js; a comfortable tap target */
+    padding: 0 20px;
+    font: 700 1.05rem system-ui, -apple-system, "Segoe UI", sans-serif;
+    letter-spacing: 0.02em;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+    background: rgba(0, 0, 0, 0.28);
+    color: #fff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.12);
     cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
 
-    transition: background 0.15s ease, transform 0.1s ease;
+    transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
 }
 
-.trickBtn:hover {
-    background: #eaeaea;
+.trickBtn:hover,
+.trickBtn:focus-visible {
+    background: rgba(0, 0, 0, 0.4);
+    border-color: #e8b931;
+    outline: none;
 }
 
 .trickBtn:active {
@@ -139,31 +228,10 @@ padding: 2px 4px;
 
 
 
-#contractLabel{
-  position:absolute;
-  left: 200px;
-  font-size: medium;
-  font-weight: bold;
-  color: #eee;
-  background-color: #02652A;
-  width: 120px;
-}
-
-#nsTricks{
- top: 10px;
-right: 10px;
-z-index: 9999;
-position:absolute;
-  font-size: medium;
-  font-weight: bold;
-  color: #eee;
-  background-color: #02652A;
-  width: 150px;
-
-}
-#ewTricks{
-   bottom: 60px;
-    right: 20px;
+/* Small phones: a tighter bar */
+@media (max-width: 400px) {
+  #gameHud { gap: 6px; }
+  .hud-chip { padding: 3px 8px; font-size: 0.95rem; }
 }
 
 
@@ -182,10 +250,13 @@ position:absolute;
 
 
 
+/* The table fills the window exactly (#imageContainer clips the cards), so the page has nothing
+   to scroll. No overflow:hidden or overscroll-behavior here: they would block the browser's own
+   gestures on a phone (pull to refresh, swipe back, showing the address bar again). */
 html, body {
   margin: 0;
   padding: 0;
-  overflow-x: hidden;
+  height: 100%;
 }
 #fileInput {
   max-width: 100%;
@@ -202,21 +273,320 @@ html, body {
 
 
 
+/* ---- Deal library screen ------------------------------------------------------------
+   A full-window panel on the green baize: a felt-green header with the title, an instruction
+   and the deal count, then the deal list, which takes the remaining height and scrolls on its
+   own (the page itself never scrolls). Each row opens its deal. */
 #libraryScreen {
- background: white; 
- font-size: 1em;
- padding: 20px; 
- border-radius: 10px; /* Size: roughly one‑third of the screen */
-  width: 33vw; 
-  height: 33vh;
-  min-width: 320px; /* ensures it doesn't get too small */
-   box-shadow: 0 0 20px rgba(0,0,0,0.3); /* Make sure it sits above the overlay */ 
-   z-index: 1001; /* Optional: center content inside the modal */
-    display: flex; 
-    flex-direction: column; 
-    align-items: center; 
-    text-align: center;
-} 
+  --lib-felt: #02652A;          /* the SmallCards table green */
+  --lib-felt-dark: #014a1f;
+  --lib-gold: #e8b931;          /* accent: hover bar, count badge, clicked row */
+  --lib-gold-soft: #fdf5dc;
+  --lib-ink: #1c2620;
+  --lib-muted: #5f6d65;
+  --lib-line: #e3e9e5;
+  --lib-zebra: #f6f9f7;
+  --lib-hover: #e6f2ea;
+  --lib-red: #c8102e;
+
+  box-sizing: border-box;
+  width: calc(100% - 32px);
+  max-width: 1400px;
+  height: calc(100% - 32px);
+  display: flex;
+  flex-direction: column;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.35);
+  overflow: hidden;            /* rounded corners; the table container does the scrolling */
+  text-align: left;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--lib-ink);
+}
+
+/* Header: felt green, with a gold rule beneath */
+.library-header {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px 24px;
+  padding: 22px 28px 20px;
+  background:
+    radial-gradient(ellipse at top left, rgba(255,255,255,0.10), transparent 60%),
+    linear-gradient(135deg, var(--lib-felt) 0%, var(--lib-felt-dark) 100%);
+  color: white;
+  border-bottom: 4px solid var(--lib-gold);
+}
+
+.library-title-block {
+  min-width: 0;
+}
+
+.library-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.75);
+}
+
+.library-suits {
+  display: inline-flex;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: white;
+  color: #111;
+  font-size: 0.95rem;
+  letter-spacing: 0;
+  line-height: 1.3;
+  font-family: "Segoe UI Symbol", "Apple Symbols", "Arial Unicode MS", sans-serif;
+}
+
+.library-suits .red {
+  color: var(--lib-red);
+}
+
+.library-heading {
+  margin: 6px 0 4px;
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+.library-instruction {
+  margin: 0;
+  font-size: 1rem;
+  color: rgba(255,255,255,0.88);
+}
+
+.library-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.library-current {
+  font-size: 0.9rem;
+  color: rgba(255,255,255,0.8);
+  white-space: nowrap;
+}
+
+#libraryName {
+  color: white;
+  font-weight: 600;
+}
+
+.library-count {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--lib-gold);
+  color: #3a2c00;
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.library-select {
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  padding: 7px 14px;
+  border: 1px solid rgba(255,255,255,0.7);
+  border-radius: 8px;
+  background: transparent;
+  color: white;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.15s, color 0.15s;
+}
+
+.library-select:hover,
+.library-select:focus-visible {
+  background: white;
+  color: var(--lib-felt);
+  outline: none;
+}
+
+/* The deployed deal libraries, listed by Select Deal Library (DealLibraries.js) */
+.library-choices {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 28px;
+  border-bottom: 1px solid var(--lib-line);
+  background: var(--lib-gold-soft);
+}
+
+.library-choice {
+  font: inherit;
+  padding: 6px 14px;
+  border: 1px solid var(--lib-felt);
+  border-radius: 999px;
+  background: white;
+  color: var(--lib-felt);
+  cursor: pointer;
+}
+
+.library-choice:hover {
+  background-color: var(--lib-hover);
+}
+
+.library-choice.current {
+  background-color: var(--lib-felt);
+  color: white;
+}
+
+/* The deal list: fills the rest of the panel and scrolls */
+.library-table-container {
+  flex: 1;
+  min-height: 0;               /* lets the flex child shrink so it scrolls instead of growing */
+  overflow-y: auto;
+}
+
+#libraryTable {
+  width: 100%;
+  border-collapse: separate;   /* keeps the sticky header's border when scrolling */
+  border-spacing: 0;
+  table-layout: fixed;
+  font-size: 1rem;
+}
+
+#libraryTable .col-hand        { width: 28%; }
+#libraryTable .col-description { width: auto; }
+#libraryTable .col-page        { width: 12%; }
+
+#libraryTable thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #eef4f0;
+  color: var(--lib-felt);
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  border-bottom: 2px solid var(--lib-felt);
+}
+
+#libraryTable th, #libraryTable td {
+  padding: 14px 28px;
+  text-align: left;
+  vertical-align: top;
+}
+
+#libraryTable td {
+  border-bottom: 1px solid var(--lib-line);
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+
+#libraryTable td:first-child {
+  font-weight: 700;
+  color: var(--lib-felt-dark);
+  box-shadow: inset 4px 0 0 transparent;   /* the accent bar shown on hover */
+  transition: box-shadow 0.12s;
+}
+
+#libraryTable td:last-child {
+  color: var(--lib-muted);
+  position: relative;
+  padding-right: 48px;         /* room for the "open" arrow */
+}
+
+/* Deal rows: clickable */
+#libraryTable tbody tr {
+  cursor: pointer;
+  transition: background-color 0.12s;
+}
+
+#libraryTable tbody tr:nth-child(even) {
+  background-color: var(--lib-zebra);
+}
+
+#libraryTable tbody tr:hover,
+#libraryTable tbody tr:focus-visible {
+  background-color: var(--lib-hover);
+  outline: none;
+}
+
+#libraryTable tbody tr:hover td:first-child,
+#libraryTable tbody tr:focus-visible td:first-child {
+  box-shadow: inset 4px 0 0 var(--lib-gold);
+}
+
+/* An arrow at the end of each row, darker on hover, says "this opens" */
+#libraryTable tbody tr:not(.library-empty) td:last-child::after {
+  content: "\203A";
+  position: absolute;
+  right: 22px;
+  top: 50%;
+  transform: translateY(-52%);
+  font-size: 1.6rem;
+  line-height: 1;
+  color: #b9c6be;
+  transition: color 0.12s, transform 0.12s;
+}
+
+#libraryTable tbody tr:hover td:last-child::after,
+#libraryTable tbody tr:focus-visible td:last-child::after {
+  color: var(--lib-felt);
+  transform: translate(3px, -52%);
+}
+
+/* The row being clicked: the accent colour */
+#libraryTable tbody tr:not(.library-empty):active {
+  background-color: var(--lib-gold-soft);
+}
+
+/* No deals */
+#libraryTable tbody tr.library-empty,
+#libraryTable tbody tr.library-empty:hover {
+  cursor: default;
+  background: none;
+}
+
+#libraryTable tr.library-empty td {
+  padding: 64px 28px;
+  text-align: center;
+  color: var(--lib-muted);
+  font-weight: normal;
+  font-size: 1.05rem;
+  box-shadow: none;
+}
+
+.library-empty-icon {
+  margin-bottom: 12px;
+  font-size: 2rem;
+  letter-spacing: 0.2em;
+  color: #c3cfc8;
+  font-family: "Segoe UI Symbol", "Apple Symbols", "Arial Unicode MS", sans-serif;
+}
+
+/* Phones: use the whole screen */
+@media (max-width: 600px) {
+  #libraryScreen {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+  }
+  .library-header { padding: 16px 16px 14px; align-items: flex-start; }
+  .library-heading { font-size: 1.6rem; }
+  .library-instruction { font-size: 0.95rem; }
+  #libraryTable th, #libraryTable td { padding: 12px 16px; }
+  #libraryTable td:last-child { padding-right: 32px; }
+  #libraryTable tbody tr:not(.library-empty) td:last-child::after { right: 10px; }
+  #libraryTable .col-hand { width: 35%; }
+  #libraryTable .col-page { width: 26%; }
+}
 
 
 
@@ -244,73 +614,56 @@ html, body {
     text-align: center;
 }
 
-#libraryTable {
-  width: 100%;
-  border-collapse: collapse;
-  margin-top: 20px;
-  font-size: 1.2em;
-  width: 800px;
-} 
-
-#libraryTable thead th{
-  position: sticky;
-  top: 0;
-  background: white;
-  z-index: 2;
-}
-
-#libraryTable th, #libraryTable td {
-  border: 1px solid #ddd;
-  padding: 8px;
-  text-align: left;
-}
-#libraryTable th {
-  background-color: #02652A;
-  color: black;
-}
-
-#libraryTable tr:hover {
-  background-color: #f1f1f1;
-  cursor: pointer;
-}
-
-.library-table-container {
-  max-height: 60vh;
-  overflow-y: auto;
-  overflow-x: hidden;
-  width: 100%;
-} 
 #contractScreen {
- background: white; 
- font-size: 1.5em;
- padding: 20px; 
- border-radius: 10px; /* Size: roughly one‑third of the screen */
-  width: 33vw; 
-  height: 33vh;
-  min-width: 320px; /* ensures it doesn't get too small */
-   max-width: 500px; /* optional: prevents it getting too wide */ /* Let height grow naturally with content */ 
-   box-shadow: 0 0 20px rgba(0,0,0,0.3); /* Make sure it sits above the overlay */ 
-   z-index: 1001; /* Optional: center content inside the modal */
-    display: flex; 
-    flex-direction: column; 
-    align-items: center; 
+ background: white;
+ font-size: 1.3rem;
+ padding: 24px;
+ border-radius: 12px;
+ box-sizing: border-box;
+  width: min(90vw, 480px);
+  min-height: 33vh;
+   box-shadow: 0 0 20px rgba(0,0,0,0.3); /* Make sure it sits above the overlay */
+   z-index: 1001;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
     text-align: center;
+    color: #1c2620;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
+#contractScreen h3 {
+  margin: 0 0 20px;
+  font-size: 1.35rem;
+  line-height: 1.4;
+  white-space: pre-line;
+}
+
+#westLeadBtn,
+#scoreScreen button,
+#coachButton {
+  min-height: 44px;
+  padding: 10px 22px;
+  font: 700 1.05rem system-ui, -apple-system, "Segoe UI", sans-serif;
+  border-radius: 8px;
+  border: none;
+  background: #02652A;
+  color: #fff;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* The table: the whole window (dvh: the visible height on a phone, under the browser bars) */
 #imageContainer{
   position: relative;
   min-height: 300px;
-  width: 100vw;
+  width: 100%;
   height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
 }
 
-.library-modal {
-max-height: 80vh;
-overflow-y: auto;
-padding: 20px;
-position: relative;
-width: 1600px;
-}
 
 .hidden {
   display: none !important;
@@ -325,29 +678,35 @@ width: 1600px;
 
 /* Modal box */
 #scoreScreen {
-  width: 33vw;
-  height: 33vh;
-  padding: 20px;
+  box-sizing: border-box;
+  width: min(90vw, 480px);
+  min-height: 33vh;
+  padding: 24px;
   background: white;
-  border-radius: 10px;
+  border-radius: 12px;
   box-shadow: 0 0 20px rgba(0,0,0,0.3);
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+  flex-wrap: wrap;
+  align-content: space-between;
+  justify-content: center;
+  gap: 10px;
+  color: #1c2620;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 /* Modal text */
 #scoreScreen p {
+  flex-basis: 100%;
   text-align: center;
-  font-size: 1.5rem;
-  margin-top: 20px;
+  font-size: 1.4rem;
+  line-height: 1.4;
+  margin: 12px 0 20px;
 }
 
-/* Continue button */
+/* Replay, Next Deal and Home side by side */
 #scoreScreen button {
-  align-self: flex-end;
-  padding: 10px 20px;
-  font-size: 1rem;
+  flex: 1 1 0;
+  min-width: 100px;
 }
 
 
@@ -505,14 +864,13 @@ width: 1600px;
 
 #coachPanel p {
   margin: 0 0 12px 0;
-  font-size: 1rem;
-  line-height: 1.4;
+  font-size: 1.05rem;
+  line-height: 1.45;
+  color: #1c2620;
 }
 
 #coachButton {
   align-self: flex-end;
-  padding: 10px 20px;
-  font-size: 1rem;
 }
 
 #coachToast {
@@ -541,35 +899,24 @@ width: 1600px;
   animation: coachShake 0.4s;
 }
 
-.library-picker {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 1.1em;
-}
-
-.library-picker button {
-  font-size: 1em;
-  padding: 4px 8px;
-}
-
-#libraryPath {
-  font-family: monospace;
-  word-break: break-all;
-}
-
 /* The deal library file in use, always visible in the main window */
 #libraryPathLabel {
   position: fixed;
-  left: 8px;
-  bottom: 4px;
-  padding: 2px 6px;
-  font-size: small;
-  font-family: monospace;
-  color: #eee;
-  background-color: #02652A;
+  left: max(8px, env(safe-area-inset-left));
+  bottom: max(4px, env(safe-area-inset-bottom));
+  max-width: calc(100vw - 16px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 1px 6px;
+  font-size: 12px;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: rgba(255, 255, 255, 0.8);
+  background-color: rgba(0, 0, 0, 0.25);
+  border-radius: 4px;
   z-index: 10;
 }
+#libraryPathLabel:empty { display: none; }
 
 /* Play-test mode (PlayTest.js): opened by ConstructInstruct, which supplies the deal */
 #playTestBar {
@@ -599,9 +946,123 @@ width: 1600px;
   font-weight: bold;
 }
 
+/* Play-test: the game bar sits under the play-test bar */
+body.playtest #gameHud {
+  top: 40px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
 /* No library in play-test mode: ConstructInstruct sends the next deal */
 body.playtest #libraryPathLabel,
 body.playtest #nextDealButton,
 body.playtest #homeButton {
   display: none;
+}
+
+
+/* "Return to Browser" / "Exit Full Screen" (ReturnToBrowser.js): always shown, in the top-right
+   corner of every screen, above the overlays */
+#returnToBrowser {
+  position: fixed;
+  top: max(6px, env(safe-area-inset-top));
+  right: max(8px, env(safe-area-inset-right));
+  z-index: 10002;              /* above the overlays, the coach panel and the play-test bar */
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font: 600 0.9rem system-ui, -apple-system, "Segoe UI", sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+#returnToBrowser:hover,
+#returnToBrowser:focus-visible {
+  background: rgba(0, 0, 0, 0.65);
+  border-color: #e8b931;
+  outline: none;
+}
+
+/* The panel under the button: how to get back to the browser from here */
+#returnPanel {
+  position: fixed;
+  top: calc(max(6px, env(safe-area-inset-top)) + 44px);
+  right: max(8px, env(safe-area-inset-right));
+  z-index: 10003;
+  box-sizing: border-box;
+  width: min(320px, calc(100vw - 16px));
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #fff;
+  color: #1c2620;
+  border-radius: 12px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+#returnPanel p {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+#returnOpen,
+#returnClose {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 8px;
+  font: 700 1rem system-ui, -apple-system, "Segoe UI", sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#returnOpen {
+  background: #02652A;
+  color: #fff;
+  border: none;
+}
+#returnClose {
+  background: #fff;
+  color: #1c2620;
+  border: 1px solid #c9d3cd;
+}
+
+/* keep the library heading clear of the button */
+body.has-return-button .library-header { padding-right: 190px; }
+@media (max-width: 600px) {
+  body.has-return-button .library-header { padding-right: 16px; padding-top: 52px; }
+}
+/* the game bar: keep its chips clear of the button */
+body.has-return-button #gameHud { padding-right: 180px; }
+
+/* In the play-test bar: one of its buttons, not a corner badge */
+#playTestBar #returnToBrowser {
+  position: static;
+  min-height: 0;
+  padding: 3px 12px;
+  font-size: 14px;
+}
+
+/* The play-test bar fits a narrow window: it wraps instead of running off both sides */
+#playTestBar {
+  flex-wrap: wrap;
+  justify-content: center;
+  box-sizing: border-box;
+  max-width: calc(100vw - 16px);
+}
+
+/* Small phones: a more compact Return to Browser button, so the game bar's chips still fit */
+@media (max-width: 400px) {
+  #returnToBrowser { padding: 0 10px; font-size: 0.8rem; min-height: 34px; }
+  body.has-return-button #gameHud { padding-right: 140px; }
 }

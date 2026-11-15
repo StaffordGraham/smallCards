@@ -5,37 +5,43 @@
 
 <meta charset = "UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmallCards Bridge</title>
 <link rel = "stylesheet" href ="smallCards.css"/>
 </head>
 <body>
-  <!-- <button id ="flagButon" onclick=""toggleFlag()">Flag Off</button> -->
-<div id="trickControls" class="hidden">
-    <button id="takeBackBtn" class="trickBtn"> Back</button>
-    <button id="nextTrickBtn" class="trickBtn">Next</button>
-</div>
 
 
 
     <div id="libraryOverlay" class="overlay hidden">
-      <div id="libraryScreen" class="library-modal modal">
-        <div class="library-picker">
-          <button id="selectLibraryBtn">Select Deal Library</button>
-          <span>Current Library:</span>
-          <span id="libraryPath">No deal library selected</span>
-        </div>
-        <h2 id="libraryTitle">Mendelson Winning Ways to Play Your Cards</h2>
+      <!-- Deal library screen: a compact header, then the deal list filling the rest of the window -->
+      <div id="libraryScreen">
+        <header class="library-header">
+          <div class="library-title-block">
+            <div class="library-brand"><span class="library-suits" aria-hidden="true"><span>&spades;</span><span class="red">&hearts;</span><span class="red">&diams;</span><span>&clubs;</span></span>SmallCards Bridge</div>
+            <h1 class="library-heading">Deal Library</h1>
+            <p class="library-instruction">Select a deal from the list below to open, play, edit or study.</p>
+          </div>
+          <div class="library-meta">
+            <span class="library-current">Library: <span id="libraryName">none</span></span>
+            <span id="libraryCount" class="library-count"></span>
+            <!-- Shown only when more than one library is deployed (DealLibraries.js) -->
+            <button id="selectLibraryBtn" class="library-select hidden">Select Deal Library</button>
+          </div>
+        </header>
+        <!-- The deployed libraries (libraries/index.json), shown by Select Deal Library -->
+        <div id="libraryChoices" class="library-choices hidden"></div>
         <div class="library-table-container">
         <table id="libraryTable">
           <colgroup>
-            <col style="width: 5%;">
-            <col style="width: 25%;">
-            <col style="width: 15%;">
+            <col class="col-hand">
+            <col class="col-description">
+            <col class="col-page">
           </colgroup>
           <thead>
             <tr>
-              <th>Hand </th>
+              <th>Hand</th>
               <th>Description</th>
-              <th>Page </th>
+              <th>Page</th>
             </tr>
           </thead>
           <tbody id="libraryTableBody"></tbody>
@@ -85,20 +91,22 @@
 
 <!-- Part VI : Game containers -->
 <div id="imageContainer">
-  <!-- trick counters -->
-       <div id="nsTricks" class="trickCounter">N=S Tricks: 0</div>
-      <div id="ewTricks" class="trickCounter">E-WTricks:0</div>
-
-
-
-<button id="flagBtn" class="control-button">False</button>
-<button id="testBtn" class ="control-button">Test Run</button>
-<div id = "contractLabel" class ="label"></div>
-
+  <!-- The bar across the top of the table: contract and tricks won.
+       The cards are laid out below it (gameLayout() in Player.js measures it). -->
+  <div id="gameHud">
+    <div id="contractLabel" class="hud-chip hud-contract" aria-label="Contract"></div>
+    <div class="hud-tricks">
+      <div id="nsTricks" class="trickCounter hud-chip">N-S 0</div>
+      <div id="ewTricks" class="trickCounter hud-chip">E-W 0</div>
+    </div>
+  </div>
+  <!-- Back and Next, on the table between the trick and South's hand
+       (placed by placeTrickControls() in Player.js) -->
+  <div id="trickControls" class="hidden">
+    <button id="takeBackBtn" class="trickBtn">Back</button>
+    <button id="nextTrickBtn" class="trickBtn">Next</button>
+  </div>
 </div>
-<!-- <div id="winningCardContainer"> -->
-  <img id="winningCardImg" src="images/cardBack.png" alt="">
- <!-- // <img id = "arrow" src="transparent-arrow-md.png" alt =""> -->
 <div id="score-circle" class = "score-label north-south"></div>
 <div id="score-ns" class="score-label north-south"></div>
 <div id="score-ew" class="score-label east-west"></div>
@@ -120,6 +128,7 @@
    <script src="script.js"></script>
    <script src="Routines.js"></script>
    <script src="PlayTest.js"></script>
+   <script src="ReturnToBrowser.js"></script>
 
 
 </body>

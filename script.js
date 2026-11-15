@@ -253,16 +253,27 @@ document.getElementById('takeBackBtn').addEventListener('click',function(){
 })
 
 
-testRunButton=document.getElementById('testBtn')
-testRunButton.addEventListener('click',function(){
-  testRun()
+// Window resized or phone turned: lay the table out again for the new size
+var relayoutTimer = null
+window.addEventListener("resize", function(){
+  clearTimeout(relayoutTimer)
+  relayoutTimer = setTimeout(relayoutTable, 120)
 })
 
-flagButton = document.getElementById('flagBtn')
-flagButton.addEventListener('click', function() {
-  flag = !flag;
-  this.textContent = String(flag);
-});
+function relayoutTable(){
+  if (Deals.length === 0){ return }
+  const m = gameLayout()          // Player.js
+  arrangeAllHands(m)
+  // the trick on the table
+  document.querySelectorAll(".tabledCard").forEach(card => {
+    const pos = calcCentrePositions(Number(card.getAttribute("holderNumber")))
+    card.style.width = m.cardWidth + "px"
+    card.style.height = m.cardHeight + "px"
+    card.style.left = pos.left + "px"
+    card.style.top = pos.top + "px"
+    card.style.transform = `scale(${pos.scale})`
+  })
+}
 
 document.addEventListener("DOMContentLoaded", function() {
   domLoadfunc()
@@ -300,20 +311,44 @@ function populateLibraryTable() {
   tableBody.innerHTML = ""; // clear existing rows
 
 
+  if (currentLibrary.length === 0){
+    const row = document.createElement("tr");
+    row.className = "library-empty";
+    const cell = document.createElement("td");
+    cell.colSpan = 3;
+    const icon = document.createElement("div");
+    icon.className = "library-empty-icon";
+    icon.textContent = "♠♥♦♣";
+    icon.setAttribute("aria-hidden", "true");
+    const message = document.createElement("div");
+    message.textContent = "No deals are currently available in this library.";
+    cell.append(icon, message);
+    row.appendChild(cell);
+    tableBody.appendChild(row);
+    return;
+  }
+
   currentLibrary.forEach((hand, index) => {
     const row = document.createElement("tr");
-    
-    
 
-    row.innerHTML = `
-      <td>${hand.name}</td>
-      <td>${hand.description}</td>
-      <td>${hand.reference}</td>
-    `;
+    // textContent, so text in a deal is never read as HTML; missing fields show blank
+    [hand.name, hand.description, hand.reference].forEach(text => {
+      const cell = document.createElement("td");
+      cell.textContent = text == null ? "" : String(text).trim();
+      row.appendChild(cell);
+    });
 
-    // Make the row clickable
+    // Make the row clickable (and reachable from the keyboard: Tab, then Enter)
+    row.tabIndex = 0;
+    row.title = "Open this deal";
     row.addEventListener("click", () => {
       load_DealFromLibrary(index);
+    });
+    row.addEventListener("keydown", e => {
+      if (e.key === "Enter" || e.key === " "){
+        e.preventDefault();
+        load_DealFromLibrary(index);
+      }
     });
 
     tableBody.appendChild(row);
@@ -378,6 +413,12 @@ let scoreContent=document.getElementById("scoreContent")
 overlay.style.display='flex'
 
 };
+
+// Called when a trick is swept away (scoopTrick, sweepCard). The buttons stay on the table for the
+// whole hand, so this only greys them out; playCard enables them again.
+function hideTrickControls(){
+  disableTrickButtons()
+}
 
 function disableTrickButtons(){
 
@@ -572,8 +613,7 @@ showScoreCircleGuard=false;
 
       theScore.scoreTrick(winningPlayer)
     }
-    let test = Scores[Scores.length-1].northSouthTricks
-    document.getElementById('nsTricks').innerText="Tricks: " + test;
+    postTrickScore()
     
     
    
@@ -585,22 +625,21 @@ showScoreCircleGuard=false;
     newContinuePlay()
   }
 
-function postTrickScore(){
-  
-
-
-
+// The trick counts in the HUD. newHand: show 0-0 (the new hand's Scorer is not made yet)
+function postTrickScore(newHand = false){
   let nsTricks=0
   let ewTricks=0
   let scr =Scores[Scores.length-1]
-  nsTricks=scr.northSouthTricks
-  ewTricks=scr.east_westTricks
+  if (scr && !newHand){
+    nsTricks=scr.northSouthTricks
+    ewTricks=scr.east_westTricks
+  }
   let nposter =document.getElementById("nsTricks")
   nposter.classList.remove("hidden")
   let eposter  =document.getElementById("ewTricks")
   eposter.classList.remove("hidden")
-  nposter.textContent="N-S Tricks: "+nsTricks
-  eposter.textContent="E-W Tricks: "+ewTricks
+  nposter.textContent="N-S "+nsTricks
+  eposter.textContent="E-W "+ewTricks
  
 }
 //LOAD LAST FILE
@@ -1179,6 +1218,14 @@ const starter =document.getElementById('westLeadBtn')
 starter.addEventListener('click',westLeadBtnFunc)
 }
 
+// "4 Spades" -> "4♠", "3 No Trumps" -> "3NT", for the HUD
+function contractShortName(deal){
+  const symbols = { S: "♠", H: "♥", D: "♦", C: "♣", N: "NT" }
+  const level = parseInt(deal.bidLevel || deal.contract, 10)
+  const suit = symbols[deal.bidSuit]
+  return Number.isFinite(level) && suit ? level + suit : String(deal.contract || "")
+}
+
 function showTricks(){
    trickCount=Tricks[Tricks.length-1].northSouthTricks
   document.getElementById('trickCounter').innerText=trickCount
@@ -1192,9 +1239,8 @@ if (flag){
   flag=flag
 }
 contractLabel = document.getElementById("contractLabel")  
-let c = Deals[Deals.length-1].contract
-let theContract=Deals[Deals.length-1].getContract()
-contractLabel.innerText =c
+contractLabel.innerText = contractShortName(Deals[Deals.length-1])
+postTrickScore(true)   // N-S 0, E-W 0
 startPlayGuard=false
 document.getElementById('')
 startPlay()

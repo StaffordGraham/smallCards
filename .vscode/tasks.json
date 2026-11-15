@@ -2,14 +2,14 @@
     "version": "2.0.0",
     "tasks": [
         {
-            // serve.py: smallCards plus a listing of the deal library folder
+            // A plain static web server, the same as the site gets on Netlify
             "label": "Serve smallCards",
             "type": "shell",
-            "command": "python serve.py",
+            "command": "python -u -m http.server 5502 --bind 127.0.0.1",
             "isBackground": true,
             "problemMatcher": {
                 "owner": "serve",
-                // serve.py reports no problems: this pattern never matches, but VS Code requires one
+                // The server reports no problems: this pattern never matches, but VS Code requires one
                 "pattern": {
                     "regexp": "^__no_problems__(.*):(\\d+):(.*)$",
                     "file": 1,
@@ -19,7 +19,7 @@
                 "background": {
                     "activeBegins": true,
                     "beginsPattern": "^__no_problems__$",
-                    "endsPattern": "^smallCards server"
+                    "endsPattern": "^Serving HTTP"
                 }
             }
         }
