@@ -174,7 +174,7 @@ suitDict["C"]="Club"
 //   this.textContent=String (flag)
 
 document.getElementById('nextTrickBtn').addEventListener('click', () => {
-    clearTabledCards();
+    nextButtonPressed();   // collects the completed trick (Routines.js)
 });
 function testFunction(){
 }
@@ -1035,7 +1035,10 @@ function resetDeal() {
 
     // 3. Remove ALL event listeners by cloning any remaining nodes
     // (safety net — should be empty after removal above)
+    // The table's own bars (#gameHud, and #trickControls with Back and Next) live in the container
+    // too: they are left alone, or the copies would lose their click handlers and Next stop working
     container.querySelectorAll("*").forEach(node => {
+        if (node.closest("#gameHud, #trickControls")) return;
         node.replaceWith(node.cloneNode(true));
     });
 

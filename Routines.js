@@ -645,6 +645,10 @@ if (index !==-1){
 	 clearPlayableMarks()   // the card is played: no hand is waiting to be clicked
 	 // No Back or Next while the card is moving: either one mid-move upsets the hands
 	 disableTrickButtons()
+	 // ...except that Next can be pressed while the card completing the trick moves in: the press
+	 // is held and done once the card has landed, so a quick Next is never lost
+	 const completesTrick = Tricks[Tricks.length-1].cardArray.length == 4
+	 if (completesTrick){ holdNextWhileLanding() }
 
 	const imageContainer=document.getElementById("imageContainer")
 if (flag){
@@ -694,10 +698,44 @@ if (flag){
 
 		}
 		  newContinuePlay();
+		  if (completesTrick){ releaseHeldNext() }   // Next pressed while the card was landing
 	
 	 
 		 
 	}//End playCard function
+
+// Next while the last card of a trick is still moving to the table (playCard).
+// The Back/Next bar is disabled during every card move; Next alone is made pressable for this
+// move, and a press is only noted (nextHeld). Once the card has landed, releaseHeldNext collects
+// the trick if Next was pressed, exactly as pressing Next afterwards would.
+var trickLanding = false
+var nextHeld = false
+
+function holdNextWhileLanding(){
+	trickLanding = true
+	nextHeld = false
+	const next = document.getElementById("nextTrickBtn")
+	if (next && next.style){ next.style.pointerEvents = "auto" }
+}
+
+function releaseHeldNext(){
+	trickLanding = false
+	const next = document.getElementById("nextTrickBtn")
+	if (next && next.style){ next.style.pointerEvents = "" }   // back to the bar's own setting
+	if (nextHeld){
+		nextHeld = false
+		clearTabledCards()
+	}
+}
+
+// The Next button (script.js)
+function nextButtonPressed(){
+	if (trickLanding){
+		nextHeld = true
+		return
+	}
+	clearTabledCards()
+}
 	
 
 
@@ -972,6 +1010,10 @@ function defenderCardonTable(metrics,cardNumber,holderNumber){
     div.style.top  = top  + "px";
 
     imageContainer.appendChild(div);
+    // Make the browser take in this starting position now. Without it, the new card's first
+    // computed style is already the centre position that moveCardToCentre sets, so its CSS
+    // transition never starts and the card jumps straight to the table.
+    void div.offsetWidth;
 
 
 } // end defenderCardonTable

@@ -144,12 +144,47 @@ test("void in partner's suit: the usual choice applies", async () => {
 	assert.equal(leadBy(EAST), "♦5")                     // first suit dummy can follow
 })
 
-test("partner has not led: the usual choice applies", async () => {
-	await played(EAST, "♥Q ♥2 ♥3 ♥A")                          // East's own lead does not count
-	await played(NORTH, "♦2 ♦A ♦3 ♦4")                         // nor does declarer's side
+test("partner has not led: East continues East's own opening lead", async () => {
+	await played(EAST, "♥Q ♥2 ♥3 ♥A")                          // East made the opening lead
+	await played(NORTH, "♦2 ♦A ♦3 ♦4")                         // declarer's side's lead does not count
 	hand(EAST, "♠9 ♥K ♥5 ♦7")
 	hand(NORTH, "♠4 ♥8 ♦8")
-	assert.equal(leadBy(EAST), "♠9")
+	assert.equal(leadBy(EAST), "♥5")
+})
+
+test("West regains the lead and continues the opening lead suit", async () => {
+	await played(WEST, "♥Q ♥2 ♥3 ♥A")                          // West's opening lead, South wins
+	await played(SOUTH, "♣2 ♣A ♣3 ♣4")                         // West wins; East has not led yet
+	hand(WEST, "♠9 ♥J ♥6 ♦7")
+	hand(NORTH, "♠4 ♥8 ♦8")
+	assert.equal(leadBy(WEST), "♥6")                     // low card of the opening suit
+})
+
+test("partner's suit still comes before the opening lead suit", async () => {
+	await played(WEST, "♠2 ♠3 ♠5 ♠4")                          // East wins the opening lead
+	await played(EAST, "♦K ♦2 ♦3 ♦4")                          // East leads diamonds
+	await played(SOUTH, "♣2 ♣A ♣3 ♣4")                         // West wins
+	hand(WEST, "♠9 ♠7 ♦9 ♦6")
+	hand(NORTH, "♠8 ♦8")
+	assert.equal(leadBy(WEST), "♦6")
+})
+
+test("void in partner's suit: the opening lead suit is continued", async () => {
+	await played(WEST, "♥Q ♥2 ♥3 ♥A")
+	await played(SOUTH, "♣2 ♣3 ♣A ♣4")                         // East wins
+	await played(EAST, "♦K ♦2 ♦3 ♦A")                          // East switches to diamonds, South wins
+	await played(SOUTH, "♣5 ♣6 ♣7 ♣K")                         // West wins
+	hand(WEST, "♠9 ♥J ♥6")                               // no diamonds
+	hand(NORTH, "♠4 ♥8")
+	assert.equal(leadBy(WEST), "♥6")
+})
+
+test("void in the opening lead suit: the usual choice applies", async () => {
+	await played(WEST, "♥Q ♥2 ♥3 ♥A")
+	await played(SOUTH, "♣2 ♣A ♣3 ♣4")
+	hand(WEST, "♠9 ♦7")
+	hand(NORTH, "♠4 ♦8")
+	assert.equal(leadBy(WEST), "♠9")
 })
 
 test("a trick taken back no longer counts as partner's lead", async () => {

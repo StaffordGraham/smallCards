@@ -166,8 +166,19 @@ function relogPartnerLeads(){
   })
 }
 
+// The suit of the hand's opening lead when a defender (West or East) made it; "" otherwise.
+// It is read from the first trick, so it is always in step with the tricks played (Back included).
+function defendersOpeningLeadSuit(){
+  const first = Tricks[0]
+  if (!first || first.cardArray.length == 0 || Number(first.onLead) % 2 != 1) {
+    return ""
+  }
+  return first.leadSuit
+}
+
 // A defender's lead when no lead is specified for the deal (selectLead uses those first):
 // partner's suit - the first suit partner led, as logged - while the player holds it; otherwise the
+// suit of the defenders' opening lead while the player holds it; otherwise the
 // first suit, in the order spades, hearts, diamonds, clubs, that dummy can still follow.
 // The lowest card of the suit chosen is led.
 function loopThroughSuitsForLead(player) {
@@ -181,6 +192,14 @@ function loopThroughSuitsForLead(player) {
   const partnersSuit = Players[PN].partnerLeadSuit || ""
   if (held.includes(partnersSuit)) {
     suitChoice = partnersSuit
+  }
+
+  // Otherwise continue the suit of the defenders' opening lead, while the player still holds it
+  if (suitChoice.length == 0) {
+    const openingSuit = defendersOpeningLeadSuit()
+    if (held.includes(openingSuit)) {
+      suitChoice = openingSuit
+    }
   }
 
   // Otherwise the first suit that won't give a ruff
